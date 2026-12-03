@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,noimageindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#050407">
+<meta name="color-scheme" content="dark">
+<title>Dekha tenu ✦</title>
+<meta name="description" content="Ek cheez dikhani thi.">
+<meta property="og:title" content="Dekha tenu ✦">
+<meta property="og:description" content="Ek cheez dikhani thi. (Awaaz on rakhiyo.)">
+<meta property="og:type" content="website">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050407'/%3E%3Cpath d='M16 4c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z' fill='%23f5b83d'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="dt-root" class="is-gate">
+  <canvas id="dt-canvas" aria-hidden="true"></canvas>
+
+  <!-- shown instead of the canvas when WebGL is unavailable or motion is reduced -->
+  <div id="dt-lite" hidden>
+    <img id="lite-a" alt="" decoding="async">
+    <img id="lite-b" alt="" decoding="async">
+  </div>
+
+  <div id="dt-title" aria-hidden="true"><h1 id="title-main"></h1><p id="title-sub"></p></div>
+  <div id="dt-cap" aria-live="polite"><p id="cap-line"></p></div>
+  <p id="dt-hint" aria-hidden="true"></p>
+
+  <button id="dt-sound" type="button" aria-label="Awaaz on / off" aria-pressed="true" hidden>
+    <span class="bars"><i></i><i></i><i></i><i></i></span>
+  </button>
+
+  <nav id="dt-nav" aria-label="Aage kya" hidden>
+    <button type="button" id="nav-replay"></button>
+    <button type="button" id="nav-gallery"></button>
+    <button type="button" id="nav-note" class="primary"></button>
+  </nav>
+
+  <section id="dt-gate" aria-labelledby="gate-line">
+    <p id="gate-label"></p>
+    <div class="gate-bottom">
+      <h2 id="gate-line"></h2>
+      <p id="gate-hint"></p>
+      <button type="button" id="gate-cta" disabled><span id="gate-cta-text"></span></button>
+    </div>
+  </section>
+
+  <section id="dt-note" class="sheet" aria-labelledby="note-title" hidden>
+    <div class="sheet-in">
+      <button type="button" class="sheet-x" data-close aria-label="Band kar">×</button>
+      <h2 id="note-title"></h2>
+      <div id="note-body"></div>
+      <p id="note-sign"></p>
+      <div class="sheet-actions">
+        <a id="note-poster" class="pill primary" href="assets/poster.jpg" download="dekha-tenu.jpg"></a>
+        <button type="button" class="pill" data-close id="note-close"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="dt-gallery" class="sheet" aria-labelledby="gal-title" hidden>
+    <div class="sheet-in wide">
+      <button type="button" class="sheet-x" data-close aria-label="Band kar">×</button>
+      <h2 id="gal-title"></h2>
+      <p id="gal-sub"></p>
+      <div id="gal-grid"></div>
+    </div>
+  </section>
+
+  <div id="dt-light" hidden>
+    <button type="button" class="sheet-x" id="light-x" aria-label="Band kar">×</button>
+    <button type="button" class="light-arrow prev" id="light-prev" aria-label="Pichhli">‹</button>
+    <figure>
+      <img id="light-img" alt="">
+      <figcaption id="light-cap"></figcaption>
+    </figure>
+    <button type="button" class="light-arrow next" id="light-next" aria-label="Agli">›</button>
+  </div>
+</div>
+
+<audio id="dt-audio" src="assets/audio/dekha-tenu.mp3" loop preload="auto" playsinline></audio>
+
+<script src="js/data.js"></script>
+<script src="js/content.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/film.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
