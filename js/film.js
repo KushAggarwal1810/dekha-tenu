@@ -806,7 +806,7 @@
       if (film.live && dt > 0) {                  // if the phone is struggling, trade sharpness for smoothness
         slowSum += dt; slowN++;
         if (slowN >= 50) {
-          if (slowSum / slowN > 0.030 && downs < 3 && film.maxDpr > 1) { film.maxDpr = Math.max(1, film.maxDpr * 0.78); downs++; }
+          if (slowSum / slowN > 0.040 && downs < 3 && film.maxDpr > 1) { film.maxDpr = Math.max(1, film.maxDpr * 0.78); downs++; }
           slowN = 0; slowSum = 0;
         }
       }

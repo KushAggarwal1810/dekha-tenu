@@ -43,7 +43,7 @@
   if (film) film.setPlan(plan);
   var DUR = plan ? plan.DUR : (D.audio.duration || 30);
 
-  var clock = { T: 0, running: false, audio: false, loops: 0, lastCt: 0, stall: 0, resume: false };
+  var clock = { T: 0, running: false, audio: false, loops: 0, lastCt: 0, stall: 0, resume: false, pending: false };
   var started = false, frozen = qs.has('freeze'), speed = parseFloat(qs.get('speed')) || 1;
   var startAt = parseFloat(qs.get('t')) || 0;
   var sheetOpen = false, coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
@@ -61,27 +61,57 @@
   }
 
   /* ---------------- load the 27 photos ---------------- */
-  var images = [], loaded = 0;
+  var images = [], loaded = 0, total = D.photos.length + 1;
+  var SONG = audio.getAttribute('src'), usingBlob = false;
+  function tickLoad() {
+    loaded++;
+    ctaText.textContent = C.gate.loading + ' ' + Math.round(loaded / total * 100) + '%';
+  }
+  // Pull the whole song down before the gate opens, so it starts the instant she taps (phones do not preload audio).
+  function loadSong() {
+    if (!window.fetch || !window.URL || !window.Blob) { tickLoad(); return Promise.resolve(); }
+    var got = fetch(SONG).then(function (r) { if (!r.ok) throw new Error('song'); return r.arrayBuffer(); })
+      .then(function (buf) {
+        if (started) return;
+        audio.src = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+        usingBlob = true;
+      }).catch(function () { /* the plain file URL stays in place */ });
+    var giveUp = new Promise(function (res) { setTimeout(res, 12000); });
+    return Promise.race([got, giveUp]).then(tickLoad);
+  }
+  audio.addEventListener('error', function () {
+    if (!usingBlob) return;
+    usingBlob = false; audio.src = SONG; audio.load();
+    if (started) playAudio();
+  });
+  function loadTile(p, attempt) {            // a shaky mobile connection gets three more tries per photo
+    return new Promise(function (res) {
+      var im = new Image();
+      im.decoding = 'async';
+      im.onload = function () { res(im); };
+      im.onerror = function () {
+        if (attempt < 3) setTimeout(function () { loadTile(p, attempt + 1).then(res); }, 500 * (attempt + 1));
+        else res(null);
+      };
+      im.src = 'assets/tiles/' + p.id + '.jpg' + (attempt ? '?retry=' + attempt : '');
+    });
+  }
   function loadAll() {
     return Promise.all(D.photos.map(function (p, i) {
-      return new Promise(function (res) {
-        var im = new Image();
-        im.decoding = 'async';
-        im.onload = im.onerror = function () {
-          loaded++;
-          ctaText.textContent = C.gate.loading + ' ' + Math.round(loaded / D.photos.length * 100) + '%';
-          res(im);
-        };
-        im.src = 'assets/tiles/' + p.id + '.jpg';
-        images[i] = im;
-      });
-    }));
+      return loadTile(p, 0).then(function (im) { images[i] = im; tickLoad(); });
+    }).concat([loadSong()]));
   }
   loadAll().then(function () {
     if (film) {
-      try { film.load(images); root.classList.add('gl-on'); }
-      catch (e) { if (window.console) console.warn('film load failed', e); goLite(); }
+      var hero = images[D.hero.index], missing = images.filter(function (im) { return !im; }).length;
+      if (!hero || missing > 3) goLite();
+      else {
+        for (var i = 0; i < images.length; i++) if (!images[i]) images[i] = hero;
+        try { film.load(images); root.classList.add('gl-on'); }
+        catch (e) { if (window.console) console.warn('film load failed', e); goLite(); }
+      }
     }
+    images = [];
     ctaText.textContent = C.gate.cta;
     cta.disabled = false;
     if (qs.has('autostart')) start(false);
@@ -100,19 +130,37 @@
   function playAudio() {
     var p;
     try { p = audio.play(); } catch (e) { p = null; }
-    if (p && p.then) p.then(function () { clock.audio = true; clock.lastCt = audio.currentTime; clock.stall = 0; setSound(); })
-                      .catch(function () { clock.audio = false; setSound(); });
+    if (p && p.then) p.then(function () {
+      // bring the song to where the film is — never yank the film back to the song
+      var want = clock.T % DUR;
+      if (Math.abs(audio.currentTime - want) > 0.25) { try { audio.currentTime = want; } catch (e) { /* not seekable */ } }
+      clock.loops = Math.floor(clock.T / DUR); clock.lastCt = audio.currentTime;
+      clock.audio = true; clock.stall = 0; clock.pending = false; setSound();
+    }).catch(function () { clock.audio = false; clock.pending = false; setSound(); });
+    else clock.pending = false;
+  }
+  // keep the phone from dimming or locking while the film plays
+  var wake = null;
+  function keepAwake() {
+    try {
+      if (navigator.wakeLock && !document.hidden) {
+        navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () { /* fine */ });
+      }
+    } catch (e) { /* fine */ }
   }
   function start(withSound) {
     if (started) return;
     started = true;
+    keepAwake();
     rebuildPlan();
     clock.T = startAt; clock.loops = Math.floor(startAt / DUR); clock.running = true;
     gate.classList.add('gone'); root.classList.remove('is-gate');
     soundEl.hidden = false; setSound();
     if (film) film.live = true;
     if (withSound) {
-      try { if (startAt) audio.currentTime = startAt % DUR; } catch (e) { /* not seekable yet */ }
+      // hold the first frame until the song is actually sounding (or 2.5 s, whichever comes first)
+      clock.pending = true;
+      setTimeout(function () { clock.pending = false; }, 2500);
       playAudio();
     }
   }
@@ -133,6 +181,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (!audio.paused) { audio.pause(); clock.resume = true; } }
     else if (clock.resume) { clock.resume = false; playAudio(); }
+    if (!document.hidden && started) keepAwake();
   });
   function seek(t) {
     clock.T = t; clock.loops = Math.floor(t / DUR);
@@ -294,7 +343,7 @@
     requestAnimationFrame(frame);
     var now = ms / 1000, dt = Math.min(0.1, Math.max(0, now - lastNow));
     lastNow = now;
-    if (clock.running && !frozen) {
+    if (clock.running && !frozen && !clock.pending) {
       if (clock.audio && !audio.paused) {
         var ct = audio.currentTime;
         if (ct < clock.lastCt - 1) clock.loops++;

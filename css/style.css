@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 h1,h2,p,figure{margin:0}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
-#dt-root{position:fixed;inset:0;overflow:hidden;background:var(--ink);user-select:none;-webkit-user-select:none}
+#dt-root{position:fixed;inset:0;overflow:hidden;background:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #dt-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.2s ease}
 .gl-on #dt-canvas{opacity:1}
 
@@ -129,3 +129,8 @@ h1,h2,p,figure{margin:0}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
   #cap-line,#dt-title{filter:none;transform:none}
 }
+
+/* ---------- phone held sideways ---------- */
+.dt-short-landscape #dt-title{top:calc(var(--cap-y) + var(--cap-h)*.28);text-align:left}
+.dt-short-landscape .act3 #dt-cap{height:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);text-align:center;justify-content:center;align-items:flex-end}
+.dt-short-landscape #dt-hint{top:calc(env(safe-area-inset-top,0px) + 10px)}
